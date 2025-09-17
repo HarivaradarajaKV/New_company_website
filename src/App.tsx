@@ -10,30 +10,74 @@ import Insights from './components/Insights';
 import Contact from './components/Contact';
 import Footer from './components/Footer';
 import Ticker from './components/Ticker';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate, useNavigationType } from 'react-router-dom';
 
 function App() {
   const location = useLocation();
   const navigate = useNavigate();
+  const navigationType = useNavigationType();
   const isScrollUpdatingRef = useRef(false);
   const hasInitializedRef = useRef(false);
   const targetSectionRef = useRef<string | null>(null);
   const scrollPositionsRef = useRef<Record<string, number>>({});
   const [activeSection, setActiveSection] = useState<string>('home');
+  const [contentKey, setContentKey] = useState<number>(0);
 
-  function scrollToSectionWithRetry(targetId: string, attempts: number = 12) {
+  function scrollToSectionWithRetry(targetId: string, attempts: number = 28) {
     if (attempts <= 0) return;
     const el = document.getElementById(targetId);
     if (el) {
-      // Jump instantly with no smooth scroll when navigating directly
-      el.scrollIntoView({ behavior: 'auto', block: 'start' });
+      // Offset for fixed header so the section top is not hidden
+      const headerOffset = 96;
+      const doScroll = () => {
+        const rectNow = el.getBoundingClientRect();
+        const targetTopNow = rectNow.top + window.scrollY - headerOffset;
+        window.scrollTo({ top: Math.max(0, targetTopNow), behavior: 'smooth' });
+      };
+      // Defer to the next frame to ensure layout is settled on first tap
+      if ('requestAnimationFrame' in window) {
+        requestAnimationFrame(() => doScroll());
+      } else {
+        setTimeout(doScroll, 0);
+      }
     } else {
-      // Wait a bit for the section to mount, then retry
-      setTimeout(() => scrollToSectionWithRetry(targetId, attempts - 1), 50);
+      // Wait a bit for the section to mount, then retry (slightly longer for mobile)
+      setTimeout(() => scrollToSectionWithRetry(targetId, attempts - 1), 80);
     }
   }
 
+  function nudgeObservers() {
+    // Trigger IO and framer-motion viewport recalculations
+    const fire = () => {
+      window.dispatchEvent(new Event('scroll'));
+      window.dispatchEvent(new Event('resize'));
+    };
+    requestAnimationFrame(fire);
+    setTimeout(fire, 60);
+    setTimeout(fire, 180);
+  }
+
   useEffect(() => {
+    // If navigating via browser history (back/forward), let the browser restore scroll position
+    if (navigationType === 'POP') {
+      // Clear any pending target/flags so scroll spy can stabilize naturally
+      targetSectionRef.current = null;
+      isScrollUpdatingRef.current = false;
+      hasInitializedRef.current = true;
+      // Remount main content to reinitialize in-view animations/lazy elements
+      setContentKey((k) => k + 1);
+      // Nudge IntersectionObservers/whileInView to re-evaluate without requiring user scroll
+      nudgeObservers();
+      // Force layout/IO recalculation by a tiny scroll jiggle (helps lazy images/IO on some mobile browsers)
+      const y = window.scrollY;
+      requestAnimationFrame(() => {
+        window.scrollTo(0, Math.max(0, y + 1));
+        setTimeout(() => {
+          window.scrollTo(0, y);
+        }, 0);
+      });
+      return;
+    }
     // Store current scroll position before navigation
     const currentPath = location.pathname;
     if (hasInitializedRef.current) {
@@ -59,6 +103,7 @@ function App() {
       sectionId = window.location.hash.replace('#', '');
     }
     if (sectionId) {
+      const forceTop = (location.state as any)?.scrollToTop === true;
       if (isScrollUpdatingRef.current) {
         // Location change came from scroll spy; don't re-scroll
         isScrollUpdatingRef.current = false;
@@ -66,22 +111,34 @@ function App() {
         if (sectionId === 'home' && path === '/') {
           window.scrollTo({ top: 0, behavior: 'smooth' });
         } else {
-          // Check if we have a stored scroll position for this section
-          const storedPosition = scrollPositionsRef.current[sectionId];
-          if (storedPosition !== undefined) {
-            // Restore the stored scroll position
-            window.scrollTo({ top: storedPosition, behavior: 'auto' });
-          } else {
-            // Suppress scroll spy changes until we land on the target section
+          // If user explicitly clicked nav, always align to top of section
+          if (forceTop) {
             targetSectionRef.current = sectionId;
-            scrollToSectionWithRetry(sectionId);
+            // Give the mobile menu a moment to close and layout to settle
+            setTimeout(() => {
+              scrollToSectionWithRetry(sectionId);
+              nudgeObservers();
+            }, 90);
+          } else {
+            // Check if we have a stored scroll position for this section
+            const storedPosition = scrollPositionsRef.current[sectionId];
+            if (storedPosition !== undefined) {
+              // Restore the stored scroll position
+              window.scrollTo({ top: storedPosition, behavior: 'auto' });
+            } else {
+              // Suppress scroll spy changes until we land on the target section
+              targetSectionRef.current = sectionId;
+              scrollToSectionWithRetry(sectionId);
+              nudgeObservers();
+            }
           }
         }
       }
     }
     // Mark initial navigation handled so scroll spy can start updating
     hasInitializedRef.current = true;
-  }, [location, activeSection]);
+    nudgeObservers();
+  }, [location, activeSection, navigationType]);
 
   // Scroll spy: update route as user scrolls
   useEffect(() => {
@@ -115,8 +172,11 @@ function App() {
         setActiveSection(id);
         const match = sections.find((s) => s.id === id);
         if (match) {
-          isScrollUpdatingRef.current = true;
-          navigate(match.path, { replace: true });
+          const currentPath = window.location.pathname;
+          if (currentPath !== match.path) {
+            isScrollUpdatingRef.current = true;
+            navigate(match.path, { replace: true });
+          }
         }
         // Clear the target lock once we've arrived
         if (targetSectionRef.current === id) {
@@ -148,7 +208,7 @@ function App() {
   return (
     <div className="min-h-screen bg-white">
       <Header />
-      <main>
+      <main key={contentKey}>
         <Hero />
         <About />
         <Services />

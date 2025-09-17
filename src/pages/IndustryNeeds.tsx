@@ -23,7 +23,7 @@ const IndustryNeeds: React.FC = () => {
       <Header />
       <main>
         {/* Hero */}
-        <section className="relative py-16 md:py-20 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 text-white overflow-hidden">
+        <section className="relative pt-28 pb-16 md:pt-24 md:pb-20 bg-gradient-to-br from-blue-900 via-blue-800 to-blue-700 text-white overflow-hidden">
           <div className="absolute inset-0">
             <img 
               src="https://images.pexels.com/photos/3184465/pexels-photo-3184465.jpeg?auto=compress&cs=tinysrgb&w=1600&h=900&fit=crop"

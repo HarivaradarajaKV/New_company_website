@@ -1,7 +1,7 @@
 import React, { useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { useParams, useNavigate } from 'react-router-dom';
-import { ArrowLeft, Calendar, User } from 'lucide-react';
+import { ArrowLeft } from 'lucide-react';
 import Header from '../components/Header';
 import Footer from '../components/Footer';
 
@@ -218,9 +218,7 @@ const InsightDetail: React.FC = () => {
           </button>
           <div className="mb-3 text-blue-100 text-sm uppercase tracking-wide">{data.category}</div>
           <h1 className="text-4xl md:text-5xl font-bold mb-4">{data.title}</h1>
-          <div className="flex items-center space-x-6 text-blue-100">
-            <div className="flex items-center"><User className="w-5 h-5 mr-2" />{data.author}</div>
-            <div className="flex items-center"><Calendar className="w-5 h-5 mr-2" />{data.date}</div>
+          <div>
             <span className="px-2 py-1 bg-blue-500/20 text-blue-100 text-sm rounded">{data.readTime}</span>
           </div>
         </div>

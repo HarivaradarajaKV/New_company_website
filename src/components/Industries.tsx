@@ -87,7 +87,7 @@ const Industries: React.FC = () => {
         {/* Industries Grid */}
         <motion.div
           className="grid lg:grid-cols-2 gap-8 mb-16"
-          initial="hidden"
+          initial="show"
           whileInView="show"
           viewport={{ once: true, amount: 0.2 }}
           variants={{

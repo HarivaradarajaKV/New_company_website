@@ -1,7 +1,7 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Menu, X, ChevronDown } from 'lucide-react';
 import { motion, AnimatePresence, useAnimation } from 'framer-motion';
-import { useNavigate } from 'react-router-dom';
+import { useNavigate, useLocation } from 'react-router-dom';
 
 const Header: React.FC = () => {
   const [isMenuOpen, setIsMenuOpen] = useState(false);
@@ -11,6 +11,7 @@ const Header: React.FC = () => {
   const lastScrollY = useRef(0);
   const logoControls = useAnimation();
   const lastHiddenRef = useRef(false);
+  const location = useLocation();
 
   useEffect(() => {
     const handleScroll = () => {
@@ -48,7 +49,26 @@ const Header: React.FC = () => {
     })();
   }, [logoControls]);
 
+  // Auto-close mobile menu on any navigation (path/state change)
+  useEffect(() => {
+    setIsMenuOpen(false);
+    setActiveDropdown(null);
+  }, [location.key]);
+
   const navigate = useNavigate();
+  const scrollToId = (id: string, attempts: number = 14) => {
+    if (!id) id = 'home';
+    const el = document.getElementById(id);
+    if (el) {
+      const headerOffset = 96; // account for fixed header height
+      const rect = el.getBoundingClientRect();
+      const targetTop = rect.top + window.scrollY - headerOffset;
+      window.scrollTo({ top: Math.max(0, targetTop), behavior: 'smooth' });
+      return;
+    }
+    if (attempts <= 0) return;
+    setTimeout(() => scrollToId(id, attempts - 1), 60);
+  };
   const menuItems = [
     { label: 'Home', href: '#home' },
     { 
@@ -101,7 +121,7 @@ const Header: React.FC = () => {
         <div className="flex justify-between items-center h-20">
           {/* Logo */}
           <div className="flex-shrink-0">
-            <a href="#home" className="flex items-center" onClick={(e) => { e.preventDefault(); navigate('/'); }}>
+            <a href="#home" className="flex items-center" onClick={(e) => { e.preventDefault(); navigate('/', { state: { scrollToTop: true } }); }}>
               {(() => {
                 const [failed, setFailed] = React.useState(false);
                 const logoSrc = (import.meta as any).env?.VITE_LOGO_URL || '/logo.PNG';
@@ -141,7 +161,7 @@ const Header: React.FC = () => {
                     e.preventDefault();
                     const hash = item.href.replace('#', '');
                     const path = hash === 'home' || hash === '' ? '/' : `/${hash}`;
-                    navigate(path);
+                    navigate(path, { state: { scrollToTop: true } });
                   }}
                 >
                   {item.label}
@@ -178,7 +198,7 @@ const Header: React.FC = () => {
                               : (industrySlugs.includes(hash)
                                 ? `/industries/${hash}`
                                 : (aboutSlugs.includes(hash) ? `/about#${hash}` : (hash === 'home' || hash === '' ? '/' : `/${hash}`)));
-                            navigate(path);
+                            navigate(path, { state: { scrollToTop: true } });
                           }}
                         >
                           {subItem.label}
@@ -218,8 +238,13 @@ const Header: React.FC = () => {
                         e.preventDefault();
                         const hash = item.href.replace('#', '');
                         const path = hash === 'home' || hash === '' ? '/' : `/${hash}`;
-                        navigate(path);
+                        // Close menu first to avoid overlay blocking initial scroll on mobile
                         setIsMenuOpen(false);
+                        if ('requestAnimationFrame' in window) {
+                          requestAnimationFrame(() => navigate(path, { state: { scrollToTop: true } }));
+                        } else {
+                          setTimeout(() => navigate(path, { state: { scrollToTop: true } }), 0);
+                        }
                       }
                     }}
                   >
@@ -248,12 +273,20 @@ const Header: React.FC = () => {
                           e.preventDefault();
                           const hash = subItem.href.replace('#', '');
                           const serviceSlugs = ['it-services','product-engineering','ai-ml','ai-ml-solutions','cloud-devops','cloud-and-devops','cybersecurity','consulting'];
+                          const industrySlugs = ['healthcare','retail','fintech','manufacturing','education','real-estate'];
                           const aboutSlugs = ['story','leadership','mission'];
                           const path = serviceSlugs.includes(hash)
                             ? `/services/${hash}`
-                            : (aboutSlugs.includes(hash) ? `/about#${hash}` : (hash === 'home' || hash === '' ? '/' : `/${hash}`));
-                          navigate(path);
+                            : (industrySlugs.includes(hash)
+                              ? `/industries/${hash}`
+                              : (aboutSlugs.includes(hash) ? `/about#${hash}` : (hash === 'home' || hash === '' ? '/' : `/${hash}`)));
+                          // Close menu first for reliability on first tap
                           setIsMenuOpen(false);
+                          if ('requestAnimationFrame' in window) {
+                            requestAnimationFrame(() => navigate(path, { state: { scrollToTop: true } }));
+                          } else {
+                            setTimeout(() => navigate(path, { state: { scrollToTop: true } }), 0);
+                          }
                         }}
                       >
                         {subItem.label}

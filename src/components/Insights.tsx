@@ -2,8 +2,6 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router-dom';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Calendar, 
-  User, 
   ArrowRight, 
   TrendingUp,
   Lightbulb,
@@ -227,15 +225,7 @@ const Insights: React.FC = () => {
                     >
                       {featuredSlides[activeSlide].excerpt}
                     </motion.p>
-                    <div className="flex items-center mb-8 space-x-6">
-                      <div className="flex items-center">
-                        <User className="w-5 h-5 mr-2" />
-                        <span>{featuredSlides[activeSlide].author}</span>
-                      </div>
-                      <div className="flex items-center">
-                        <Calendar className="w-5 h-5 mr-2" />
-                        <span>{featuredSlides[activeSlide].date}</span>
-                      </div>
+                    <div className="mb-8">
                       <span className="px-2 py-1 bg-blue-500/20 text-blue-100 text-sm rounded">
                         {featuredSlides[activeSlide].readTime}
                       </span>
@@ -358,18 +348,7 @@ const Insights: React.FC = () => {
                   {article.excerpt}
                 </p>
                 
-                <div className="flex items-center justify-between text-sm text-gray-500">
-                  <div className="flex items-center space-x-4">
-                    <div className="flex items-center">
-                      <User className="w-4 h-4 mr-1" />
-                      <span>{article.author}</span>
-                    </div>
-                    <span className="text-gray-300">•</span>
-                    <div className="flex items-center">
-                      <Calendar className="w-4 h-4 mr-1" />
-                      <span>{article.date}</span>
-                    </div>
-                  </div>
+                <div className="flex items-center justify-end text-sm text-gray-500">
                   <span className="px-2 py-1 bg-gray-100 text-gray-600 text-xs rounded">
                     {article.readTime}
                   </span>

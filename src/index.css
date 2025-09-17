@@ -6,12 +6,18 @@
 @layer base {
   html {
     scroll-behavior: smooth;
+    overflow-x: hidden; /* Prevent horizontal scroll on mobile */
   }
   
   body {
     font-family: 'Roboto', system-ui, sans-serif;
     line-height: 1.6;
     overflow-x: hidden; /* Prevent horizontal scroll on mobile */
+  }
+  
+  img, video, canvas, svg {
+    max-width: 100%;
+    height: auto;
   }
   
   h1, h2, h3, h4, h5, h6 {
